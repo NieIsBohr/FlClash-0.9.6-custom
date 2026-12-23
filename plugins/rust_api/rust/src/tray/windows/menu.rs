@@ -31,12 +31,12 @@ use windows_sys::Win32::System::Registry::{
 };
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    VK_DOWN, VK_ESCAPE, VK_RETURN, VK_UP,
+    SetFocus, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_UP,
 };
 use windows_sys::Win32::UI::Shell::{Shell_NotifyIconGetRect, NOTIFYICONIDENTIFIER};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW,
-    GetSystemMetrics, IsWindow, PostMessageW, RegisterClassW, SetFocus, SetForegroundWindow,
+    GetSystemMetrics, IsWindow, PostMessageW, RegisterClassW, SetForegroundWindow,
     ShowWindow, TranslateMessage, UpdateLayeredWindow, MSG, SM_CXSCREEN, SM_CYSCREEN,
     SW_SHOW, ULW_ALPHA, WM_ACTIVATE, WM_CLOSE, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN,
     WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WNDCLASSW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
@@ -343,7 +343,7 @@ fn palette(dark: bool) -> Palette {
     }
 }
 
-unsafe fn window_proc(
+unsafe extern "system" fn window_proc(
     hwnd: HWND,
     message: u32,
     wparam: WPARAM,
@@ -516,7 +516,7 @@ fn render(popup: &Popup) -> Option<Surface> {
     if width <= 0 || height <= 0 {
         return None;
     }
-    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    let pixels = vec![0u8; width as usize * height as usize * 4];
     unsafe {
         let mut bitmap: *mut GpBitmap = null_mut();
         if GdipCreateBitmapFromScan0(

@@ -92,11 +92,13 @@ class OutboundStartToggle extends StatefulWidget {
     required this.size,
     required this.running,
     required this.suspended,
+    this.elevated = true,
   });
 
   final double size;
   final bool running;
   final bool suspended;
+  final bool elevated;
 
   @override
   State<OutboundStartToggle> createState() => _OutboundStartToggleState();
@@ -136,13 +138,14 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
     final size = widget.size;
     final fill = colorScheme.primary;
     final ink = colorScheme.onPrimary;
+    final glyphSize = size * (size < 44 ? 0.44 : 0.34);
     final glyph = SizedBox.square(
       dimension: size,
       child: Center(
         child: widget.suspended
             ? GlyphIcon(
                 AppGlyphs.wifiOff,
-                size: size * 0.34,
+                size: glyphSize,
                 color: ink,
                 fill: 1,
               )
@@ -152,7 +155,7 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
                 curve: Curves.easeOutBack,
                 builder: (_, progress, _) => GlyphIcon(
                   AppGlyphs.playPause(progress),
-                  size: size * 0.34,
+                  size: glyphSize,
                   color: ink,
                   fill: 1,
                 ),
@@ -168,7 +171,9 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
           painter: _MorphPainter(
             progress: _progress.value,
             color: Color.alphaBlend(ink.withValues(alpha: overlay), fill),
-            shadow: colorScheme.primary.withValues(alpha: 0.3),
+            shadow: widget.elevated
+                ? colorScheme.primary.withValues(alpha: 0.3)
+                : const Color(0x00000000),
             ring: focused ? focusRingSide(colorScheme, standsOff: true) : null,
           ),
           child: child,

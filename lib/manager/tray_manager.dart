@@ -91,7 +91,11 @@ class _TrayManagerState extends ConsumerState<TrayManager> {
   void _handleTrayEvent(TrayEvent event) {
     switch (event) {
       case TrayIconActivated():
-        window?.show();
+        if (system.isWindows) {
+          ref.read(commonActionProvider.notifier).toggleRunning();
+        } else {
+          window?.show();
+        }
       case TrayMenuRequested():
         _reportFailure(Tray.instance.openMenu());
       case TrayMenuItemSelected():

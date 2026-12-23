@@ -7,6 +7,7 @@ import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/dashboard/widgets/current_outbound_toggle.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -70,6 +71,90 @@ class _HomeShell extends ConsumerWidget {
     ref.read(currentPageLabelProvider.notifier).toPage(pageLabel);
   }
 
+  void _handleDestination(int index, WidgetRef ref, List<NavigationItem> items) {
+    if (index == items.length) {
+      ref.read(commonActionProvider.notifier).toggleRunning();
+      return;
+    }
+    _handleToPage(items[index].label, ref);
+  }
+
+  Widget _buildFloatingBar({
+    required BuildContext context,
+    required WidgetRef ref,
+    required List<NavigationItem> navigationItems,
+    required int currentIndex,
+    required bool suspended,
+    required bool animate,
+  }) {
+    final appLocalizations = context.appLocalizations;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: animate ? 1.0 : 0.0),
+      duration: outboundMorphDuration,
+      curve: Curves.easeOutBack,
+      builder: (context, progress, _) => NavigationDock(
+        destinations: [
+          for (final item in navigationItems)
+            NavigationDockDestination(glyph: item.glyph, label: item.label.label),
+          NavigationDockDestination(
+            glyph: suspended ? AppGlyphs.wifiOff : AppGlyphs.playPause(progress),
+            label: appLocalizations.proxySwitch,
+          ),
+        ],
+        selectedIndex: currentIndex,
+        onSelected: (index) {
+          _handleDestination(index, ref, navigationItems);
+        },
+      ),
+    );
+  }
+
+  Widget _buildNavigationBar({
+    required BuildContext context,
+    required WidgetRef ref,
+    required List<NavigationItem> navigationItems,
+    required int currentIndex,
+  }) {
+    final appLocalizations = context.appLocalizations;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slotWidth = constraints.maxWidth / (navigationItems.length + 1);
+        return Stack(
+          children: [
+            NavigationBar(
+              destinations: [
+                for (final (index, item) in navigationItems.indexed)
+                  NavigationDestination(
+                    icon: AnimatedGlyph(
+                      glyph: item.glyph,
+                      filled: index == currentIndex,
+                    ),
+                    label: item.label.label,
+                  ),
+                const NavigationDestination(
+                  icon: ExcludeSemantics(child: SizedBox.shrink()),
+                  label: '',
+                ),
+              ],
+              selectedIndex: currentIndex,
+              onDestinationSelected: (index) {
+                _handleDestination(index, ref, navigationItems);
+              },
+            ),
+            PositionedDirectional(
+              end: 0,
+              top: 0,
+              bottom: bottomInset,
+              width: slotWidth,
+              child: _BottomProxySwitch(label: appLocalizations.proxySwitch),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(navigationStateProvider);
@@ -78,6 +163,12 @@ class _HomeShell extends ConsumerWidget {
     final floating = ref.watch(
       appSettingProvider.select((state) => state.floatingNavigationBar),
     );
+    final running = ref.watch(isStartProvider);
+    final paused = ref.watch(servicePausedProvider);
+    final suspended = running && paused;
+    final animate =
+        ref.watch(androidServiceViewProvider.select((state) => state.animation)) ??
+        running;
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
@@ -104,18 +195,13 @@ class _HomeShell extends ConsumerWidget {
                     visible: showBar && floating,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
-                        child: NavigationDock(
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
-                          selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
+                        child: _buildFloatingBar(
+                          context: context,
+                          ref: ref,
+                          navigationItems: navigationItems,
+                          currentIndex: state.currentIndex,
+                          suspended: suspended,
+                          animate: animate,
                         ),
                       ),
                     ),
@@ -127,23 +213,63 @@ class _HomeShell extends ConsumerWidget {
           AnimatedVisibility.bottomNavigation(
             visible: showBar && !floating,
             child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
-                      ),
-                      label: item.label.label,
-                    ),
-                ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
+              child: _buildNavigationBar(
+                context: context,
+                ref: ref,
+                navigationItems: navigationItems,
+                currentIndex: state.currentIndex,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomProxySwitch extends ConsumerWidget {
+  const _BottomProxySwitch({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = context.colorScheme;
+    final running = ref.watch(isStartProvider);
+    final paused = ref.watch(servicePausedProvider);
+    final suspended = running && paused;
+    final animate =
+        ref.watch(androidServiceViewProvider.select((state) => state.animation)) ??
+        running;
+    return PressRegion(
+      onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 4,
+        children: [
+          SizedBox(
+            width: 64,
+            height: 32,
+            child: Center(
+              child: ExcludeSemantics(
+                child: AbsorbPointer(
+                  child: OutboundStartToggle(
+                    size: 30,
+                    running: animate,
+                    suspended: suspended,
+                    elevated: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.caption1
+                .of(context, emphasized: true)
+                .copyWith(color: colorScheme.onSurfaceVariant),
           ),
         ],
       ),

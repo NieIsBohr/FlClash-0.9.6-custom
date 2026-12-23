@@ -39,8 +39,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, IsWindow, PostMessageW, RegisterClassW, SetForegroundWindow,
     ShowWindow, TranslateMessage, UpdateLayeredWindow, MSG, SM_CXSCREEN, SM_CYSCREEN,
     SW_SHOW, ULW_ALPHA, WM_ACTIVATE, WM_CLOSE, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN,
-    WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WNDCLASSW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-    WS_POPUP,
+    WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WNDCLASSW, WS_EX_LAYERED, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
 };
 
 const CLASS_NAME: &str = "FlClashTrayMenu";
@@ -181,7 +181,7 @@ fn run(owner: usize, items: Vec<TrayItem>) {
             y,
         });
         let hwnd = CreateWindowExW(
-            WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             class_name().as_ptr(),
             null(),
             WS_POPUP,
@@ -199,7 +199,12 @@ fn run(owner: usize, items: Vec<TrayItem>) {
             return;
         }
         POPUP_HWND.store(hwnd as isize, Ordering::SeqCst);
-        refresh(hwnd);
+        if !refresh(hwnd) {
+            *lock() = None;
+            POPUP_HWND.store(0, Ordering::SeqCst);
+            DestroyWindow(hwnd);
+            return;
+        }
         ShowWindow(hwnd, SW_SHOW);
         SetForegroundWindow(hwnd);
         SetFocus(hwnd);
@@ -415,7 +420,7 @@ fn update_hover(hwnd: HWND, x: i32, y: i32) {
         true
     };
     if changed {
-        refresh(hwnd);
+        let _ = refresh(hwnd);
     }
 }
 
@@ -471,25 +476,25 @@ fn handle_key(hwnd: HWND, key: u16) {
         }
     }
     if refresh_needed {
-        refresh(hwnd);
+        let _ = refresh(hwnd);
     }
     if close && unsafe { IsWindow(hwnd) } != 0 {
         unsafe { DestroyWindow(hwnd) };
     }
 }
 
-fn refresh(hwnd: HWND) {
+fn refresh(hwnd: HWND) -> bool {
     let (surface, x, y) = {
         let guard = lock();
         let Some(popup) = guard.as_ref() else {
-            return;
+            return false;
         };
         let Some(surface) = render(popup) else {
-            return;
+            return false;
         };
         (surface, popup.x, popup.y)
     };
-    present(hwnd, &surface, x, y);
+    present(hwnd, &surface, x, y)
 }
 
 fn gdi_plus_ready() -> bool {

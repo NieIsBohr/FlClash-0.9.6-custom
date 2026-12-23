@@ -357,6 +357,8 @@
   "profilesSort": "Ordenar perfiles",
   "start": "Iniciar",
   "proxySwitch": "Interruptor",
+  "proxyOn": "Encendido",
+  "proxyOff": "Apagado",
   "runTime": "Tiempo de ejecución",
   "stop": "Detener",
   "key": "Clave",

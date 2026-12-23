@@ -2,8 +2,6 @@
 //! message-only window would miss `TaskbarCreated` and power broadcasts, and
 //! `TrackPopupMenu` blocks the thread it runs on.
 
-mod menu;
-
 use super::emit;
 use crate::api::tray::{TrayContent, TrayItem, TrayItemKind, TraySignalKind};
 use std::mem::{size_of, zeroed};
@@ -162,7 +160,6 @@ fn run_window(ready: mpsc::Sender<Option<usize>>) {
             ..zeroed()
         };
         RegisterClassW(&window_class);
-        menu::register_class();
         let window = CreateWindowExW(
             0,
             class.as_ptr(),
@@ -297,9 +294,6 @@ fn popup_menu(window: HWND) {
         }
         state.menu.clone()
     };
-    if menu::open(window as usize, items.clone()) {
-        return;
-    }
     unsafe {
         let menu = build_menu(&items);
         let mut cursor = POINT { x: 0, y: 0 };

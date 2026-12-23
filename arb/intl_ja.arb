@@ -357,6 +357,8 @@
   "profilesSort": "プロファイルの並べ替え",
   "start": "開始",
   "proxySwitch": "スイッチ",
+  "proxyOn": "オン",
+  "proxyOff": "オフ",
   "runTime": "稼働時間",
   "stop": "停止",
   "key": "キー",

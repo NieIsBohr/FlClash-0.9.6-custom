@@ -84,6 +84,7 @@ class _HomeShell extends ConsumerWidget {
     required WidgetRef ref,
     required List<NavigationItem> navigationItems,
     required int currentIndex,
+    required bool running,
     required bool suspended,
     required bool animate,
   }) {
@@ -98,7 +99,7 @@ class _HomeShell extends ConsumerWidget {
             NavigationDockDestination(glyph: item.glyph, label: item.label.label),
           NavigationDockDestination(
             glyph: suspended ? AppGlyphs.wifiOff : AppGlyphs.playPause(progress),
-            label: appLocalizations.proxySwitch,
+            label: running ? appLocalizations.proxyOn : appLocalizations.proxyOff,
           ),
         ],
         selectedIndex: currentIndex,
@@ -114,6 +115,7 @@ class _HomeShell extends ConsumerWidget {
     required WidgetRef ref,
     required List<NavigationItem> navigationItems,
     required int currentIndex,
+    required bool running,
   }) {
     final appLocalizations = context.appLocalizations;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -147,7 +149,11 @@ class _HomeShell extends ConsumerWidget {
               top: 0,
               bottom: bottomInset,
               width: slotWidth,
-              child: _BottomProxySwitch(label: appLocalizations.proxySwitch),
+              child: _BottomProxySwitch(
+                label: running
+                    ? appLocalizations.proxyOn
+                    : appLocalizations.proxyOff,
+              ),
             ),
           ],
         );
@@ -200,6 +206,7 @@ class _HomeShell extends ConsumerWidget {
                           ref: ref,
                           navigationItems: navigationItems,
                           currentIndex: state.currentIndex,
+                          running: running,
                           suspended: suspended,
                           animate: animate,
                         ),
@@ -218,6 +225,7 @@ class _HomeShell extends ConsumerWidget {
                 ref: ref,
                 navigationItems: navigationItems,
                 currentIndex: state.currentIndex,
+                running: running,
               ),
             ),
           ),

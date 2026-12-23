@@ -357,6 +357,8 @@
   "profilesSort": "프로필 정렬",
   "start": "시작",
   "proxySwitch": "스위치",
+  "proxyOn": "켜기",
+  "proxyOff": "끄기",
   "runTime": "실행 시간",
   "stop": "중지",
   "key": "키",

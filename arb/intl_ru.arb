@@ -357,6 +357,8 @@
   "profilesSort": "Сортировка профилей",
   "start": "Старт",
   "proxySwitch": "Переключатель",
+  "proxyOn": "Вкл",
+  "proxyOff": "Выкл",
   "runTime": "Время работы",
   "stop": "Стоп",
   "key": "Ключ",

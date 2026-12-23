@@ -406,6 +406,8 @@
   "profilesSort": "Sort profiles",
   "start": "Start",
   "proxySwitch": "Switch",
+  "proxyOn": "On",
+  "proxyOff": "Off",
   "runTime": "Run time",
   "stop": "Stop",
   "key": "Key",

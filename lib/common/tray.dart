@@ -161,6 +161,10 @@ class AppTray implements TrayPort {
       },
     );
 
+    if (isWindows) {
+      return [showItem, exitItem];
+    }
+
     return [
       showItem,
       TrayMenuCheckbox(

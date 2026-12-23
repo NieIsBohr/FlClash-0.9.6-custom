@@ -357,6 +357,8 @@
   "profilesSort": "配置排序",
   "start": "启动",
   "proxySwitch": "开关",
+  "proxyOn": "开启",
+  "proxyOff": "关闭",
   "runTime": "运行时长",
   "stop": "暂停",
   "key": "键",

@@ -29,7 +29,10 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::{
     RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD,
 };
-use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
+use windows_sys::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow,
+    SetThreadDpiAwarenessContext,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     SetFocus, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_UP,
 };
@@ -155,6 +158,9 @@ pub(super) fn open(owner: usize, items: Vec<TrayItem>) -> bool {
 
 fn run(owner: usize, items: Vec<TrayItem>) {
     let _busy = BusyGuard;
+    unsafe {
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
     unsafe {
         let owner = owner as HWND;
         let dpi = GetDpiForWindow(owner);
